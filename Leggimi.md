@@ -35,3 +35,7 @@ Setta un ip statico al esp32 tramite router e se vuoi accederci da remoto apri l
 | `/action` | Locale o proxy | Esegue comando WoL |
 | `/esp32/action` | Nessuno | Esegue comando WoL |
 | `/setting` | Locale o proxy | Login e configurazione salvata in NVS[cite: 1] |
+
+## Advanced option
+
+Se vuoi un dns locale con cui puoi accedere tramite nome dominio rimuovi i commenti di include MDNS e il blocco commento in /*//MDNS

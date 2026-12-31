@@ -6,13 +6,14 @@
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <WebServer.h>
+//#include <ESPmDNS.h> // if want have name local, local dns remove comment block of /*//MDNS
 #include <Preferences.h>
 #include "ping/ping_sock.h"
 #include "credentials.h"
 
 // ---------------------------------------------------------------- Costanti
 
-const char *VERSION = "V 1.0.1";
+const char *VERSION = "V 1.0.2";
 
 const int LED_PIN = 2;
 const uint16_t WEB_PORT = 22132;
@@ -141,6 +142,11 @@ void ConnectWifi() {
   if (connected) {
     digitalWrite(LED_PIN, LOW);
     Log("Connected, IP: " + WiFi.localIP().toString());
+    /*//MDNS
+    MDNS.begin(wakeupino);//wakeupino.local:webport
+    Log("Connected, DNS local: " + wakeupino + ".local");
+    ----MDNS END
+    */
   } else {
     digitalWrite(LED_PIN, HIGH);
     Serial.println("Wi-Fi connection failed");
@@ -319,14 +325,14 @@ String HtmlEscape(String text) {
 
 String PageUrl(const char *page) {
   if (IsFromProxy()) {
-    return String(WEBSITEBASE) + "/esp32/" + page;
+    return String(WEBSITEBASE) + "" + page;
   }
   return String("/") + page;
 }
 
 String ActionUrl() {
   if (IsFromProxy()) {
-    return String(WEBSITEBASE) + "/esp32/action";
+    return String(WEBSITEBASE) + "esp32/action";
   }
   return "/esp32/action";
 }
@@ -399,20 +405,20 @@ String GetDeviceCard(const Device &device, int id) {
   card += "<b>" + HtmlEscape(device.name) + "</b>";
   card += "<small>" + HtmlEscape(device.mac + "  " + device.ip) + "</small>";
   card += "</div>";
-  card += "<a class='btn' href='" + HtmlEscape(link) + "'>Accendi</a>";
+  card += "<a class='btn' href='" + HtmlEscape(link) + "'>Wake Up</a>";
   card += "</div>";
   return card;
 }
 
 String GetCustomWakeForm() {
   String form = "<div class='card'>";
-  form += "<h3>Wake-on-LAN manuale</h3>";
+  form += "<h3>Wake-on-LAN Manual</h3>";
   form += "<form data-url='" + ActionUrl() + "' onsubmit=\"";
   form += "location.href = this.dataset.url + '?cmd=' + ";
   form += "encodeURIComponent('wakeon|' + this.mac.value + '|' + this.ip.value); ";
   form += "return false;\">";
   form += "<input name='mac' placeholder='MAC: C4:17:FE:D7:A7:17' required>";
-  form += "<input name='ip' placeholder='IP broadcast (opzionale)'>";
+  form += "<input name='ip' placeholder='IP broadcast (opzional)'>";
   form += "<button type='submit'>Invia Magic Packet</button>";
   form += "</form>";
   form += "</div>";
@@ -579,10 +585,10 @@ String GetSettingPage(const String &password,
   page += "<div class='card'>";
   page += "<label><input type='checkbox' name='logOn' value='1'";
   page += logEnabled ? " checked" : "";
-  page += ">Scrivi i log sul server remoto</label>";
-  page += GetTextInput("logIp", "IP del server di log", logIp);
-  page += GetTextInput("logPort", "Porta del server di log", String(logPort));
-  page += GetTextInput("proxyIp", "IP proxy (default 192.168.1.100)", proxyIpText);
+  page += ">Write the logs to the remote server</label>";
+  page += GetTextInput("logIp", "Log server IP", logIp);
+  page += GetTextInput("logPort", "Log server port", String(logPort));
+  page += GetTextInput("proxyIp", "Proxy IP (default 192.168.1.100)", proxyIpText);
   page += "</div>";
 
   page += "<button type='submit'>Salva</button>";
@@ -636,37 +642,37 @@ void HandleSetting() {
     if (ParseMac(device.mac, mac)) {
       device.mac = FormatMac(mac);
     } else {
-      errors += "MAC errato nel dispositivo " + String(i + 1) + ". ";
+      errors += "Incorrect MAC address on the device " + String(i + 1) + ". ";
     }
 
     IPAddress ip;
     if (device.ip.length() > 0 && !ip.fromString(device.ip)) {
-      errors += "IP errato nel dispositivo " + String(i + 1) + ". ";
+      errors += "Incorrect IP on the device " + String(i + 1) + ". ";
     }
 
     if (device.name.length() == 0) {
-      device.name = "Dispositivo " + String(i + 1);
+      device.name = "Device " + String(i + 1);
     }
   }
 
   bool newLogEnabled = server.hasArg("logOn");
   IPAddress newLogIp;
   if (!newLogIp.fromString(server.arg("logIp"))) {
-    errors += "IP del server di log errato. ";
+    errors += "Incorrect log server IP.";
   }
 
   String logPortText = server.arg("logPort");
   logPortText.trim();
   long newLogPort = logPortText.toInt();
   if (logPortText.length() == 0 || newLogPort < 1 || newLogPort > 65535) {
-    errors += "Porta del server di log errata. ";
+    errors += "Incorrect log server port. ";
   }
 
   String proxyIpText = server.arg("proxyIp");
   proxyIpText.trim();
   IPAddress newProxyIp;
   if (!newProxyIp.fromString(proxyIpText)) {
-    errors += "IP proxy errato. ";
+    errors += "Incorrect IP proxy. ";
   }
 
   if (errors.length() > 0) {

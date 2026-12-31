@@ -35,3 +35,7 @@ Firmware for **ESP32** that exposes a lightweight web panel to send **Wake-on-LA
 | `/action` | Local or proxy | Executes WoL command |
 | `/esp32/action` | None | Executes WoL command |
 | `/setting` | Local or proxy | Login and NVS-backed configuration |
+
+## Advanced option
+
+IF want local dns remove comment in include MDNS and comment in /*//MDNS
